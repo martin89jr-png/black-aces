@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black Aces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: modern spelkväll – lugnt, mörkt, ett guldigt ljus
+   IDEA: ett ovalt spelbord i petrol under en lampa, spelarna som avatarer runt kanten
+   PICTURE: bordet med sticket i mitten, din hand i solfjäder och en flytande knapprad
+   COLOUR and TYPE: nattpetrol, guld som enda accent, vit/korall för lagen; Outfit
+   LAYOUT: tunn toppbar, bordet, handen, knappraden; samma glasytor överallt */
+:root{color-scheme:dark;--felt0:#17505c;--bg:#061017;--felt:#0f3a45;--felt2:#0a2731;--ink:#eef3f4;--mut:#8fa9b0;--gold:#e8b65a;--gold2:#d9a443;--coral:#ff6f61;--glass:#ffffff0d;--line:#ffffff1a;--blk:#f4f1ea;--panel:#0b1d27}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:clip}
+body{margin:0;font:16px/1.5 Outfit,system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse 90% 70% at 50% 35%,#0e2a36 0,var(--bg) 70%) fixed var(--bg);min-height:100vh;overflow-x:clip}
+[hidden]{display:none!important}
+button,input,select{font:600 16px Outfit,system-ui,sans-serif;color:var(--ink)}
+button{min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--glass);cursor:pointer;transition:background .15s,transform .1s}
+button:hover:not(:disabled){background:#ffffff17}
+button:active:not(:disabled){transform:scale(.97)}
+button.pri{background:linear-gradient(180deg,#f2c672,var(--gold2));color:#2b1c00;border:0;box-shadow:0 6px 18px #e8b65a40}
+button.pri:hover:not(:disabled){background:linear-gradient(180deg,#f6d083,#e0ad4e)}
+button:disabled{opacity:.35;cursor:default;box-shadow:none}
+button:focus-visible,input:focus-visible,.hc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{min-height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:#0005;width:100%;font-weight:400}
+input::placeholder{color:var(--mut)}
+/* toppbar */
+.top{display:flex;align-items:center;gap:10px;padding:12px max(3vw,14px);position:relative;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:17px;background:none;border:0;padding:0;min-height:40px}
+.logo i{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#1d1d22,#000);display:grid;place-items:center;font-style:normal;color:var(--gold);font-size:20px;box-shadow:inset 0 0 0 1px #e8b65a55}
+.sp{flex:1}
+.chip{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;font-size:14px;min-height:42px}
+.chip small{color:var(--gold);font-weight:600;font-size:13px}
+.ib{width:42px;height:42px;min-height:42px;padding:0;border-radius:13px;display:grid;place-items:center;position:relative}
+.ib svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:-5px;right:-5px;background:var(--coral);color:#fff;font-size:11px;font-weight:700;border-radius:99px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
+.badge:empty{display:none}
+/* avatarer */
+.av{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:21px;background:linear-gradient(160deg,#21424d,#122a33);border:3px solid var(--coral);position:relative;flex:none;transition:box-shadow .3s,opacity .3s}
+.av.blk{border-color:var(--blk);background:linear-gradient(160deg,#2a2a30,#0d0d10)}
+.av.sm{width:30px;height:30px;font-size:13px;border-width:2px}
+.av.turn{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 4px var(--gold),0 0 18px 2px #e8b65a66}50%{box-shadow:0 0 0 4px var(--gold),0 0 34px 10px #e8b65a99}}
+.av .n{position:absolute;bottom:-6px;right:-9px;background:var(--bg);border:1px solid var(--line);border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;line-height:1.4}
+.av .ace{position:absolute;top:-6px;left:-8px;width:22px;height:22px;border-radius:50%;background:#000;border:1px solid var(--gold);color:var(--gold);font-size:12px;display:grid;place-items:center}
+.seat.out .av{opacity:.45}
+/* startsida */
+.wrap{max-width:1120px;margin:0 auto;padding:10px max(3vw,14px) 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:14px 0 26px}
+.hero h1{font-size:clamp(42px,6.4vw,66px);line-height:1;font-weight:800;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{color:var(--mut);font-size:18px;margin:14px 0 0;max-width:42ch}
+.heroart{height:250px;position:relative;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,var(--felt0),var(--felt2));box-shadow:0 0 0 1px #e8b65a40,0 0 0 10px #0a1a22,0 30px 60px #000c}
+.heroart .card{position:absolute;top:50%;left:50%;width:100px;height:144px}
+.heroart .card b{font-size:28px}.heroart .card u{top:38px;font-size:20px}.heroart .card i{font-size:58px}
+.heroart .c1{transform:translate(-95%,-50%) rotate(-12deg)}.heroart .c2{transform:translate(-5%,-50%) rotate(10deg)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pan{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:22px}
+.pan h3{font-size:22px;font-weight:700;margin:0}
+.pan>p{color:var(--mut);font-size:15px;margin:2px 0 14px}
+.seg{display:flex;gap:5px;background:#0005;padding:5px;border-radius:15px;margin-bottom:10px}
+.seg button{flex:1;min-height:40px;padding:0 6px;border:0;background:none;color:var(--mut);border-radius:11px}
+.seg button.on{background:var(--ink);color:#0a1a22}
+.lbl{font-size:14px;color:var(--mut);margin:10px 0 6px;display:block}
+.go{width:100%;margin-top:12px;min-height:52px;border-radius:16px}
+.names{display:grid;gap:8px}
+.nrow{display:flex;gap:8px}.nrow button{flex:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.prof{display:flex;gap:16px;align-items:center;cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:left;min-height:0}
+.prof .av{width:58px;height:58px}
+.tierl{color:var(--gold);font-weight:600}
+.meter{height:8px;border-radius:99px;background:#ffffff14;margin-top:8px;overflow:hidden}
+.meter span{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),#f2c672)}
+.rkl{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.rkl li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:#0004;font-size:15px}
+.rkl li.me{background:#e8b65a22}.rkl b{color:var(--gold)}
+.rkl small{color:var(--mut)}
+/* dagens giv, märken, bord, match */
+.day{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;background:linear-gradient(135deg,#e8b65a1f,#ffffff08 60%);border-color:#e8b65a40}
+.day #dayDate{text-transform:capitalize}
+.streak{margin:12px 0 0;display:flex;align-items:center;gap:8px;color:var(--mut)}
+.streak::before{content:"";width:22px;height:22px;flex:none;background:var(--gold);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-1 1-3 0-9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-1 1-3 0-9z'/%3E%3C/svg%3E") center/contain no-repeat}
+.streak b{color:var(--gold);font-size:20px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bdg{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:#0004;opacity:.42}
+.bdg span{grid-row:span 2;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-weight:800;font-size:14px}
+.bdg b{font-size:14px;line-height:1.2}.bdg small{font-size:12px;color:var(--mut);line-height:1.25}
+.bdg.on{opacity:1;background:#e8b65a1a}.bdg.on span{background:linear-gradient(160deg,#f2c672,#c99232);color:#2b1c00}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.thm{display:grid;justify-items:start;gap:2px;padding:10px;border-radius:14px;min-height:0;text-align:left}
+.thm span{width:100%;height:38px;border-radius:50%/60%;background:radial-gradient(ellipse at 50% 40%,var(--a),var(--b));box-shadow:0 0 0 1px #e8b65a40;margin-bottom:4px}
+.thm small{color:var(--mut);font-weight:400;font-size:12px}
+.thm.on{border-color:var(--gold);background:#e8b65a1a}
+.mstrip{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 12px;margin:-4px auto 0;max-width:1100px;font-size:14px}
+.mstrip span{background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:3px 12px;white-space:nowrap}
+.mstrip span.mt{background:#e8b65a22;border-color:#e8b65a55;color:var(--gold);font-weight:600}
+.mstrip span.me{border-color:var(--gold)}.mstrip b{color:var(--gold)}
+/* lobby */
+.lobby{max-width:560px;margin:20px auto}
+.code{font-size:58px;font-weight:800;letter-spacing:.18em;color:var(--gold);margin:4px 0}
+.plist{list-style:none;padding:0;margin:14px 0;display:grid;gap:6px}
+.plist li{background:#0004;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:12px}
+.plist li span:last-child{margin-left:auto;color:var(--mut);font-size:14px}
+/* bord */
+.game{padding-bottom:110px}
+.arena{position:relative;height:clamp(420px,56vw,540px);max-width:1100px;margin:0 auto}
+.table{position:absolute;inset:13% 10% 12%;border-radius:50%;background:radial-gradient(ellipse 60% 55% at 50% 42%,var(--felt0) 0,var(--felt) 45%,var(--felt2) 100%);box-shadow:0 0 0 1px #e8b65a40,0 0 0 10px #0a1a22,0 0 0 11px #ffffff14,0 40px 80px #000c,inset 0 0 80px #0009}
+.table::after{content:"";position:absolute;inset:7%;border-radius:50%;border:1px dashed #ffffff14;pointer-events:none}
+.table.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-5px,2px)}80%{transform:translate(3px,-1px)}}
+.flash{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#ffe6a8aa,transparent 60%);opacity:0;pointer-events:none}
+.flash.on{animation:fl .6s}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.mid{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:10px;z-index:1;padding:0 12%}
+.lab{font-size:13px;color:var(--mut);background:#0006;padding:3px 12px;border-radius:99px;text-align:center}
+.lab b{color:var(--ink);font-weight:600}
+.trick{display:flex;justify-content:center;flex-wrap:nowrap;min-height:92px;padding:0 10px}
+.trick .card{margin:0 var(--m,-7px);box-shadow:0 10px 24px #0008}
+.trick .card:nth-child(odd){transform:rotate(-4deg)}.trick .card:nth-child(even){transform:rotate(4deg) translateY(-3px)}
+.trick.old{opacity:.35;filter:saturate(.6)}
+.trick.fly .card{animation:fly .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fly{from{translate:var(--fx) var(--fy);scale:.6;opacity:0}to{translate:0 0;scale:1;opacity:1}}
+.toast{position:absolute;top:23%;left:50%;transform:translateX(-50%);background:#0b1d27e6;border:1px solid var(--line);padding:6px 16px;border-radius:99px;font-size:14px;z-index:3;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.toast b{color:var(--gold)}
+.seat{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:5px;z-index:2;width:120px;text-align:center}
+.seat .nm{font-weight:600;font-size:15px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .nm small{color:var(--mut);font-weight:400}
+.bub{position:absolute;top:-12px;left:72%;background:var(--ink);color:#0a1a22;font-size:12px;font-weight:700;padding:2px 10px;border-radius:12px 12px 12px 3px;white-space:nowrap;animation:pop .25s}
+.bub.l{left:auto;right:72%;border-radius:12px 12px 3px 12px}
+.bub.out{background:var(--gold);color:#2b1c00}
+@keyframes pop{from{scale:.5;opacity:0}}
+/* kort */
+.card{width:60px;height:86px;border-radius:10px;background:linear-gradient(170deg,#fff,#f0eee9);color:#16181c;position:relative;flex:none;box-shadow:0 4px 12px #0006;user-select:none}
+.card b{position:absolute;top:6px;left:7px;font-size:18px;font-weight:700;line-height:1}
+.card u{position:absolute;top:26px;left:7px;text-decoration:none;font-size:13px;line-height:1}
+.card i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:32px;padding-top:12px}
+.card.r{color:#e0413a}
+.card.ace{background:linear-gradient(160deg,#26262c,#050506);color:var(--gold);box-shadow:0 0 0 1.5px var(--gold),0 6px 16px #0008}
+.card.ace i{text-shadow:0 0 14px #e8b65a88}
+.card.jk{background:linear-gradient(160deg,#fff,#eee8ff);color:#6b4fd8}
+.card.jk b{font-size:10px;letter-spacing:.12em}
+.card.jk.r{color:#e0413a;background:linear-gradient(160deg,#fff,#ffeceb)}
+/* hand */
+.handwrap{position:relative;height:150px;margin-top:-34px;z-index:3}
+.hand{position:absolute;left:50%;bottom:0;width:0;height:0}
+.hc{position:absolute;bottom:0;left:-36px;width:72px;height:104px;padding:0;border:0;background:none;min-height:0;border-radius:10px;transform-origin:50% 230%;transition:transform .18s}
+.hc .card{width:72px;height:104px}
+.hc .card b{font-size:21px}.hc .card u{top:30px;font-size:15px}.hc .card i{font-size:38px}
+.hc.sel .card{box-shadow:0 0 0 3px var(--gold),0 14px 26px #000a}
+.hand.off .hc{cursor:default}
+.hc.deal{animation:deal .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes deal{from{opacity:0;translate:0 60px}}
+.hand.hidden .hc{display:none}
+/* knapprad */
+.bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px;border-radius:20px;background:#0b1d27eb;border:1px solid var(--line);box-shadow:0 16px 40px #000a;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:6;max-width:calc(100vw - 20px)}
+.hint{padding:0 12px;font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.hint b{color:var(--gold);font-weight:600}
+.hint.ok{color:var(--ink)}
+.bar button{min-width:92px}
+.log{max-width:900px;margin:44px auto 0;padding:0 max(3vw,14px)}
+.log details{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:10px 16px}
+.log summary{cursor:pointer;font-weight:600}
+.log ol{margin:8px 0 0;padding-left:20px;max-height:220px;overflow:auto;font-size:15px;color:#c9d6d9}
+/* dialoger */
+.ov{position:fixed;inset:0;background:#02080cd0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:14px;z-index:9}
+.box{background:linear-gradient(180deg,#10262f,#0b1b23);border:1px solid var(--line);border-radius:24px;max-width:580px;width:100%;max-height:90vh;overflow:auto;padding:26px clamp(18px,4vw,32px);box-shadow:0 30px 80px #000c;animation:pop .25s}
+.box h2{font-size:32px;line-height:1.1;font-weight:800;margin:0 0 10px}
+.box h3{margin:18px 0 6px;font-size:16px;color:var(--gold)}
+.box p,.box li{color:#d3dfe2}
+.box ul{padding-left:20px;margin:6px 0}
+.box .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.teams div{border-radius:16px;padding:14px;border:2px solid}
+.teams .b{border-color:var(--blk);background:#00000055}.teams .r{border-color:var(--coral);background:#ff6f6114}
+.teams b{display:block;margin-bottom:4px}
+.pts{width:100%;border-collapse:collapse;margin-top:8px}
+.pts td,.pts th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;color:#d3dfe2}
+.pts th{font-size:13px;color:var(--mut);font-weight:600}
+.pts td:last-child{text-align:right;font-weight:700;color:var(--ink)}
+.rk td:not(:first-child),.rk th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.rk small{color:var(--mut)}.me-row td{background:#e8b65a1c}
+.tierb{font-size:28px;font-weight:800;color:var(--gold);margin:12px 0 8px}
+.cnt2{font-size:14px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stats div{background:#0004;border-radius:14px;padding:10px;text-align:center;font-size:13px;color:var(--mut)}
+.stats b{display:block;font-size:24px;color:var(--ink)}
+.big{font-size:20px;font-weight:700;color:var(--gold);margin:0 0 6px}
+.lvup{background:linear-gradient(90deg,#e8b65a33,transparent);border-left:3px solid var(--gold);padding:8px 12px;border-radius:8px;font-weight:600;margin:10px 0}
+.cover{background:radial-gradient(ellipse,#0e2a36,#02080c);z-index:10;text-align:center}
+.cover h2{font-size:40px;font-weight:800;margin:0 0 6px}
+.cover p{color:var(--mut)}
+.box .plist li{background:#0004}
+.box>button{margin:18px 8px 0 0}
+/* chatt */
+.chat{position:fixed;right:14px;bottom:84px;width:min(360px,calc(100vw - 24px));height:min(460px,64vh);z-index:8;background:#0b1d27f2;backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;box-shadow:0 16px 40px #000c;animation:pop .2s}
+.chat-h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+.chat-h button{min-height:36px;padding:0 12px}
+.chat ol{flex:1;overflow:auto;list-style:none;margin:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.chat li{background:#ffffff10;border-radius:14px 14px 14px 4px;padding:6px 11px;max-width:86%;align-self:flex-start;overflow-wrap:anywhere}
+.chat li.mine{align-self:flex-end;background:#e8b65a2e;border-radius:14px 14px 4px 14px}
+.chat li b{display:block;font-size:12px;color:var(--gold)}
+.chat li.sys{background:none;color:var(--mut);font-size:13px;align-self:center}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 0}
+.quick button{flex:none;min-height:34px;padding:0 12px;font-size:14px;border-radius:99px}
+.chat form{display:flex;gap:6px;padding:8px 10px 10px}
+.chat form button{flex:none}
+@media(max-width:760px){.day{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.heroart{height:200px}.grid2{grid-template-columns:minmax(0,1fr)}.chip>span:last-child{display:none}.chip{padding:5px}.logo span{display:none}}
+@media(max-width:600px){
+ .mstrip{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;font-size:12px;margin:0 0 4px}.mstrip span{padding:2px 9px}
+ .arena{height:470px}.table{inset:13% 3% 13%}
+ .seat{width:86px}.av{width:50px;height:50px;font-size:17px}.seat .nm{font-size:13px}
+ .card{width:46px;height:66px;border-radius:8px}.card b{font-size:15px;top:4px;left:5px}.card u{top:21px;left:5px;font-size:11px}.card i{font-size:24px}
+ .card.jk b{font-size:8px}
+ .handwrap{height:128px;margin-top:-40px}
+ .hc,.hc .card{width:60px;height:88px}.hc{left:-30px}.hc .card b{font-size:18px}.hc .card u{top:26px;font-size:13px}.hc .card i{font-size:31px}
+ .bar{flex-wrap:wrap;justify-content:center;width:calc(100vw - 20px);bottom:10px}
+ .hint{width:100%;text-align:center;max-width:none;padding:2px}.bar button{flex:1;min-width:0}
+ .toast{font-size:13px;top:22%}.trick{min-height:70px}
+ .code{font-size:46px}.game{padding-bottom:130px}.chat{bottom:120px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="logo" id="logoB" aria-label="Till startsidan"><i>♠</i><span>BLACK ACES</span></button>
+  <div class="sp"></div>
+  <button class="chip" id="profB" aria-label="Din profil"><span class="av sm blk" id="chipAv">D</span><span><span id="chipName">Du</span> <small id="chipTier"></small></span></button>
+  <button class="ib" id="chatB" hidden aria-label="Chatt"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="badge" id="chatN"></span></button>
+  <button class="ib" id="rankB" aria-label="Ranking"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg></button>
+  <button class="ib" id="rulesB" aria-label="Regler"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></button>
+  <button class="ib" id="menuB" hidden aria-label="Meny"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+
+<section id="scrStart" class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Sätt dit de <em>svarta essen</em></h1>
+      <p>Lagspelet för 3–8 spelare. Bli av med korten före de svarta essen – eller sätt dit dem.</p>
+    </div>
+    <div class="heroart" aria-hidden="true" id="heroArt"></div>
+  </div>
+  <div class="grid2">
+    <div class="pan day">
+      <div><h3>Dagens giv</h3><p class="note" style="margin:0" id="dayDate"></p>
+        <p style="margin:10px 0 0;color:var(--mut)">Samma kort för alla, en chans per dag. Hur står du dig mot de andra?</p>
+        <p class="streak" id="streak"></p>
+        <button class="pri go" id="goDaily">Spela dagens giv</button></div>
+      <div><span class="lbl" style="margin-top:0">Dagens topplista</span><ul class="rkl" id="dayList" style="margin-top:0"></ul></div>
+    </div>
+    <div class="pan">
+      <h3>Mot datorn</h3>
+      <p>Träna mot datorspelare på din nivå.</p>
+      <div class="seg" id="lvlSeg"><button data-l="easy">Lätt</button><button data-l="med">Medel</button><button data-l="hard">Svår</button></div>
+      <div class="seg" id="nSeg" aria-label="Antal spelare"><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="7">7</button><button data-n="8">8</button></div>
+      <p class="note" style="margin:0 0 10px">Antal spelare, inklusive dig</p>
+      <div class="seg mSeg" aria-label="Matchlängd"><button data-m="0">En giv</button><button data-m="10">Till 10</button><button data-m="15">Till 15</button><button data-m="25">Till 25</button></div>
+      <button class="pri go" id="goBot">Starta spelet</button>
+    </div>
+    <div class="pan">
+      <h3>Mot vänner</h3>
+      <p>Upp till 7 vänner – på samma enhet eller online.</p>
+      <div class="seg" id="frSeg"><button data-f="local" class="on">Samma enhet</button><button data-f="online">Online</button></div>
+      <div class="seg mSeg" aria-label="Matchlängd"><button data-m="0">En giv</button><button data-m="10">Till 10</button><button data-m="15">Till 15</button><button data-m="25">Till 25</button></div>
+      <div id="frLocal">
+        <div class="names" id="names"></div>
+        <div class="row" style="margin-top:8px"><button id="addName">+ Vän</button><button id="addLBot">+ Dator</button></div>
+        <button class="pri go" id="goLocal">Starta spelet</button>
+      </div>
+      <div id="frOnline" hidden>
+        <button class="pri go" id="createB" style="margin-top:4px">Skapa spel</button>
+        <div class="nrow" style="margin-top:10px"><input id="codeIn" maxlength="6" autocomplete="off" placeholder="Kod från en vän" aria-label="Spelkod"><button id="joinB">Gå med</button></div>
+        <p class="note" id="onNote">Ansluter…</p>
+      </div>
+    </div>
+    <div class="pan"><button class="prof" id="profCard"></button></div>
+    <div class="pan"><h3>Ranking</h3><ul class="rkl" id="rankPrev"></ul></div>
+  </div>
+</section>
+
+<section id="scrLobby" class="wrap" hidden>
+  <div class="pan lobby">
+    <h3>Spelkod</h3>
+    <div class="code" id="lobCode"></div>
+    <p class="note" style="margin:0">Dina vänner väljer <b>Mot vänner → Online</b> och skriver in koden.</p>
+    <ul class="plist" id="lobList"></ul>
+    <div class="row" id="lobHost"><button id="lobBot">+ Dator</button><button class="pri" id="lobStart">Starta</button></div>
+    <p class="note" id="lobNote"></p>
+    <button id="lobLeave" class="go">Lämna</button>
+  </div>
+</section>
+
+<section id="scrGame" class="game" hidden>
+  <div class="mstrip" id="mstrip" hidden></div>
+  <div class="arena" id="arena">
+    <div class="table" id="tbl">
+      <div class="flash" id="flash"></div>
+      <div class="mid">
+        <div class="lab" id="who"></div>
+        <div class="trick" id="trick"></div>
+      </div>
+    </div>
+    <div class="toast" id="msg"></div>
+  </div>
+  <div class="handwrap"><div class="hand" id="hand"></div></div>
+  <div class="bar" id="bar">
+    <span class="hint" id="selInfo"></span>
+    <button id="passB">Passa</button>
+    <button id="hintB">Tips</button>
+    <button id="playB" class="pri">Spela</button>
+    <button id="clrB" hidden>Avmarkera</button>
+  </div>
+  <section class="log"><details><summary>Händelser</summary><ol id="log"></ol></details></section>
+</section>
+
+<div id="chat" class="chat" hidden role="dialog" aria-label="Chatt">
+  <div class="chat-h"><b>Chatt</b><button id="chatX" aria-label="Stäng chatten">✕</button></div>
+  <ol id="chatL" aria-live="polite"></ol>
+  <div class="quick" id="quick"><button>Snyggt!</button><button>Bomb!</button><button>Aj aj aj</button><button>Sätt dit dem!</button><button>Bra spelat</button><button>Tack för spelet</button></div>
+  <form id="chatF"><input id="chatIn" maxlength="200" autocomplete="off" placeholder="Skriv ett meddelande" aria-label="Meddelande"><button class="pri" type="submit">Skicka</button></form>
+</div>
+<div class="ov" id="ov" hidden><div class="box" id="ovBox"></div></div>
+<div class="ov cover" id="cover" hidden><div><h2 id="covT"></h2><p id="covP">Lämna över enheten – ingen annan får titta!</p><button class="pri" id="covB">Visa mina kort</button></div></div>
+
+<template id="rulesT">
+  <h2>Regler</h2>
+  <h3>Lagen</h3>
+  <p>De två som får de svarta essen (♠E och ♣E) spelar i lag – <b>Svarta laget</b>. Alla andra är <b>Röda laget</b>. De svarta essen visas för alla direkt. Får en spelare båda svarta essen spelar hen ensam mot resten (<b>Ensam varg</b>) och får poäng på samma sätt som ett lag.</p>
+  <h3>Gången</h3>
+  <ul>
+    <li>Den som har ♥7 börjar alltid och får spela ut valfria kort.</li>
+    <li>Turen går alltid medurs.</li>
+    <li>Lägg en högre kombination av samma sort och samma antal kort – eller passa.</li>
+    <li>När alla andra har passat vinner den som lade sist sticket och spelar ut vad som helst. Den som spelar ut får inte passa.</li>
+  </ul>
+  <h3>Kombinationer</h3>
+  <ul>
+    <li>Singel, par, triss</li>
+    <li>Stege: minst 3 kort i följd enligt kortens ordning – hela vägen upp till svarta ess</li>
+    <li>Dubbelstege: minst 3 par i följd enligt kortens ordning</li>
+    <li><b>Bomb</b>: fyrtal. Kan läggas på vad som helst utom de två svarta essen tillsammans. Högre bomb slår lägre.</li>
+    <li>De två svarta essen tillsammans slår allt.</li>
+  </ul>
+  <h3>Kortens ordning (lägst → högst)</h3>
+  <p>3, 4, 5, 6, 7, 8, 9, 10, Kn, D, K, röda ess, 2:or, jokrar, svarta ess</p>
+  <h3>Poäng</h3>
+  <table class="pts">
+    <tr><td>Storslam – hela laget ute innan någon motståndare</td><td>3 var</td></tr>
+    <tr><td>Vinst – laget ute först och hade första spelaren ute</td><td>2 var</td></tr>
+    <tr><td>Knapp vinst – laget ute först</td><td>1 var</td></tr>
+    <tr><td>Först ut – den som blir av med sina kort först, oavsett om laget vinner</td><td>+1</td></tr>
+    <tr><td>Före essen – Röda lagets spelare får för varje svart ess-spelare de hinner ut före</td><td>+1 per</td></tr>
+  </table>
+  <button class="pri" data-close>Stäng</button>
+</template>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SU=['♠','♣','♥','♦'];
+const BOTN=['Lina','Omar','Saga','Theo','Mira','Elias','Nora','Viggo'];
+const TIERS=[[0,'Nybörjare'],[10,'Kortspelare'],[25,'Stickjägare'],[50,'Bombare'],[100,'Esskung'],[200,'Black Ace-mästare']];
+const raw={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let stats={};try{stats=JSON.parse(raw.get('ba_stats')||'{}')||{}}catch(e){}
+let myName=raw.get('ba_name')||'Du';
+let myCid=raw.get('ba_cid');if(!myCid){myCid=Math.random().toString(36).slice(2,10);raw.set('ba_cid',myCid)}
+let lvl=raw.get('ba_lvl')||'med';
+let G=null,mode='bot',view=0,tm=null,paused=true,counted=null,shownGid=null,shownRes=null,sel=new Set(),screen='start',SPEED=850;
+let localNames=[myName,'Spelare 2'],localBots=0;
+let chatMsgs=[],unread=0,lastChat=0;
+let room=null,nroom=null,myPeer=null,hostPeer=null,code='',lobby=[],hb=null,gone={},offs=[];
+
+/* ---------- kort ---------- */
+const CARDS=[];{let id=0;for(let s=0;s<4;s++)for(let r=2;r<=14;r++)CARDS.push({id:id++,s,r,v:r===2?15:r===14?(s<2?17:14):r});CARDS.push({id:id++,s:-1,r:0,v:16,jc:0},{id:id++,s:-1,r:0,v:16,jc:1})}
+const C=id=>CARDS[id];
+const lblR=r=>({2:'2',11:'Kn',12:'D',13:'K',14:'E'}[r]||String(r));
+const is7h=id=>id===2*13+5;
+const isRed=c=>c.s>=2||(c.s<0&&c.jc===0);
+const txt=id=>{const c=C(id);return c.s<0?'Joker':lblR(c.r)+SU[c.s]};
+const sortIds=a=>a.sort((x,y)=>C(x).v-C(y).v||C(x).s-C(y).s);
+function cardH(id){if(id<0)return '<div class="card bk"></div>';const c=C(id);
+  if(c.s<0)return `<div class="card jk ${isRed(c)?'r':''}"><b>JOKER</b><i>★</i></div>`;
+  const s=SU[c.s],l=lblR(c.r);return `<div class="card ${isRed(c)?'r':''} ${c.v===17?'ace':''}"><b>${l}</b><u>${s}</u><i>${s}</i></div>`}
+
+/* ---------- regler ---------- */
+function classify(ids){const n=ids.length;if(!n)return null;
+  const vs=ids.map(i=>C(i).v).sort((a,b)=>a-b);
+  if(vs.every(v=>v===vs[0])){if(n===1)return{t:'single',v:vs[0],n};
+    if(n===2)return vs[0]===17?{t:'aces',v:17,n}:{t:'pair',v:vs[0],n};
+    if(n===3)return{t:'trips',v:vs[0],n};if(n===4)return{t:'bomb',v:vs[0],n};return null}
+  if(n>=3&&vs.every((v,i)=>i===0||v===vs[i-1]+1))return{t:'straight',v:vs[n-1],n};
+  if(n>=6&&n%2===0){let ok=true;for(let i=0;i<n;i+=2)if(vs[i]!==vs[i+1]||(i>0&&vs[i]!==vs[i-2]+1))ok=false;if(ok)return{t:'dstraight',v:vs[n-1],n}}
+  return null}
+function beats(c,cur){if(!c)return false;if(!cur)return true;
+  if(c.t==='aces')return cur.t!=='aces';if(cur.t==='aces')return false;
+  if(c.t==='bomb')return cur.t!=='bomb'||c.v>cur.v;if(cur.t==='bomb')return false;
+  return c.t===cur.t&&c.n===cur.n&&c.v>cur.v}
+const desc=i=>({single:'singel',pair:'par',trips:'triss',bomb:'BOMB',aces:'DE SVARTA ESSEN',straight:`stege (${i.n})`,dstraight:`dubbelstege (${i.n/2} par)`}[i.t]);
+function combos(h){const g={};for(const id of h)(g[C(id).v]=g[C(id).v]||[]).push(id);
+  const out=[];const add=cs=>{const i=classify(cs);if(i)out.push({cs,i})};
+  for(const k in g){const a=g[k];for(let n=1;n<=a.length;n++)add(a.slice(0,n))}
+  for(let s=3;s<=15;s++){const run=[];for(let v=s;v<=17&&g[v];v++){run.push(g[v][0]);if(run.length>=3)add(run.slice())}}
+  for(let s=3;s<=15;s++){const run=[];for(let v=s;v<=17&&g[v]&&g[v].length>=2;v++){run.push(g[v][0],g[v][1]);if(run.length>=6)add(run.slice())}}
+  return out}
+
+/* ---------- spelmotor ---------- */
+const same=(a,b)=>G.black[a]===G.black[b];
+const nextA=p=>{let j=p;do{j=(j+1)%G.N}while(G.out[j]);return j};
+function log(s){if(!G)return;G.log.unshift(s);if(G.log.length>40)G.log.length=40}
+function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const today=()=>{try{return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'})}catch(e){return new Date().toISOString().slice(0,10)}};
+const dayBefore=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10)};
+function newGame(seats,lv,opt){clearTimeout(tm);opt=opt||{};
+  const N=seats.length,ids=CARDS.map(c=>c.id),rnd=opt.daily?seeded('black-aces-'+opt.daily):Math.random;
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const h=seats.map(()=>[]);ids.forEach((id,k)=>h[k%N].push(id));h.forEach(sortIds);
+  G={gid:Math.random().toString(36).slice(2,9),N,seats,h,lv,out:seats.map(()=>false),black:h.map(a=>a.some(id=>C(id).v===17)),
+    turn:h.findIndex(a=>a.some(is7h)),trick:null,tc:[],lastP:-1,passed:[],order:[],first:true,over:false,note:'',old:false,res:null,log:[],
+    ev:seats.map(()=>0),daily:opt.daily||null,match:opt.match||null};
+  G.seats.forEach((s,i)=>{if(G.black[i])log(`${s.n} visar ${G.h[i].filter(id=>C(id).v===17).map(txt).join(' och ')}`)});
+  log(`${G.seats[G.turn].n} har ♥7 och börjar`);
+  sel=new Set();paused=mode!=='host';changed()}
+function doPlay(p,ids){if(!G||G.over||G.turn!==p)return false;
+  const hs=new Set(G.h[p]);if(!ids.length||!ids.every(id=>hs.has(id))||new Set(ids).size!==ids.length)return false;
+  const i=classify(ids);if(!i||!beats(i,G.trick))return false;
+  const rm=new Set(ids);G.h[p]=G.h[p].filter(id=>!rm.has(id));
+  if(i.t==='bomb')G.ev[p]|=1;if(i.t==='aces')G.ev[p]|=2;
+  G.trick=i;G.tc=sortIds(ids.slice());G.lastP=p;G.passed=[];G.first=false;G.old=false;
+  G.note=`${G.seats[p].n} lade ${desc(i)}`;log(`${G.seats[p].n} lägger ${desc(i)}: ${G.tc.map(txt).join(' ')}`);
+  if(!G.h[p].length){G.out[p]=true;G.order.push(p);log(`${G.seats[p].n} är ute! (plats ${G.order.length})`);if(checkEnd()){changed();return true}}
+  advance(p);return true}
+function doPass(p){if(!G||G.over||G.turn!==p||!G.trick)return false;G.passed.push(p);log(`${G.seats[p].n} passar`);advance(p);return true}
+function advance(p){const act=G.seats.map((s,i)=>i).filter(i=>!G.out[i]&&i!==G.lastP);
+  if(G.trick&&act.every(i=>G.passed.includes(i))){const lead=G.out[G.lastP]?nextA(G.lastP):G.lastP;
+    log(`${G.seats[G.lastP].n} tar sticket – ${G.seats[lead].n} spelar ut`);
+    G.note=`${G.seats[G.lastP].n} tog sticket`;G.old=true;G.trick=null;G.passed=[];G.turn=lead}
+  else G.turn=nextA(p);
+  changed()}
+function checkEnd(){const idx=G.seats.map((s,i)=>i),B=idx.filter(i=>G.black[i]),R=idx.filter(i=>!G.black[i]);let win=null;
+  if(B.every(i=>G.out[i]))win='B';else if(R.every(i=>G.out[i]))win='R';if(!win)return false;
+  const W=win==='B'?B:R;let lv,pts;
+  if(W.every(i=>G.order.indexOf(i)<W.length)){lv='Storslam!';pts=3}
+  else if(W.includes(G.order[0])){lv='Vinst';pts=2}else{lv='Knapp vinst';pts=1}
+  const pos=i=>G.out[i]?G.order.indexOf(i):99,bonus=G.seats.map(()=>0),why=G.seats.map(()=>[]);
+  if(G.order.length){bonus[G.order[0]]++;why[G.order[0]].push('först ut')}
+  R.forEach(i=>{if(!G.out[i])return;const k=B.filter(j=>pos(j)>pos(i)).length;if(k){bonus[i]+=k;why[i].push(`före ${k} svart ess-spelare`)}});
+  G.over=true;G.res={win,lv,pts,W,bonus,why};clearTimeout(tm);
+  if(G.match){const m=G.match;G.seats.forEach((s,i)=>{m.s[i]=(m.s[i]||0)+(W.includes(i)?pts:0)+bonus[i]});m.n=(m.n||0)+1;
+    const mx=Math.max(...m.s),top=m.s.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);
+    if(mx>=m.to&&top.length===1){m.done=true;m.win=top[0];log(`${G.seats[top[0]].n} vinner matchen med ${mx} poäng!`)}}
+  log(`${win==='B'?'Svarta':'Röda'} laget vinner – ${lv} (+${pts} var)`);G.seats.forEach((s,i)=>{if(bonus[i])log(`${s.n} får +${bonus[i]} i bonus (${why[i].join(', ')})`)});return true}
+
+/* ---------- datorspelare ---------- */
+function choose(p,hint){const h=G.h[p],L=hint?'hard':G.lv;
+  let o=combos(h).filter(c=>beats(c.i,G.trick));if(!o.length)return null;
+  const all=o.find(c=>c.cs.length===h.length);if(all)return all.cs;
+  const big=c=>c.i.t==='bomb'||c.i.t==='aces';
+  const cnt={};for(const id of h)cnt[C(id).v]=(cnt[C(id).v]||0)+1;
+  const opp=G.seats.map((s,i)=>i).filter(i=>!G.out[i]&&!same(i,p));const oppMin=opp.length?Math.min(...opp.map(i=>G.h[i].length)):99;
+  const cost=c=>{let x=c.i.v*3;const u={};for(const id of c.cs)u[C(id).v]=(u[C(id).v]||0)+1;
+    for(const v in u)if(cnt[v]>u[v])x+=6;if(c.i.t==='bomb')x+=60;if(c.i.t==='aces')x+=90;if(!G.trick)x-=c.cs.length*5;return x};
+  o.sort((a,b)=>cost(a)-cost(b));
+  if(L==='easy'){ // lätt: slarvig, passar ofta, bryr sig inte om laget
+    if(G.trick&&Math.random()<.35)return null;
+    const pool=o.slice(0,3);return pool[Math.floor(Math.random()*pool.length)].cs}
+  if(G.trick&&!hint&&same(G.lastP,p))return null;
+  if(!G.trick){
+    if(L==='hard'){const nx=nextA(p);
+      if(!same(nx,p)&&G.h[nx].length===1){const m=o.filter(c=>c.cs.length>1&&!big(c));if(m.length)return m[0].cs;const s=o.filter(c=>c.cs.length===1);return s[s.length-1].cs}
+      if(same(nx,p)&&G.h[nx].length<=2){const s=o.find(c=>c.cs.length===1);if(s)return s.cs}}
+    const safe=o.filter(c=>!big(c)&&c.i.v<15);return(safe[0]||o[0]).cs}
+  if(L==='hard'&&!same(G.lastP,p)&&G.h[G.lastP].length<=2){const nb=o.filter(c=>!big(c));return(nb.length?nb[nb.length-1]:o[0]).cs}
+  const best=o.find(c=>{if(big(c))return oppMin<=(L==='hard'?5:4)||h.length<=c.cs.length+2;
+    if(c.i.v>=15)return oppMin<=5||h.length<=5||(L==='med'&&Math.random()<.35);return true});
+  if(!best)return hint?o[0].cs:null;
+  if(L==='med'&&!hint&&best.i.v>=14&&oppMin>6&&h.length>6&&Math.random()<.4)return null;
+  return best.cs}
+function loop(){clearTimeout(tm);if(!G||G.over||paused||mode==='client')return;
+  if(G.seats[G.turn].k!=='bot')return;const t=G.turn,g=G.gid;
+  tm=setTimeout(()=>{if(!G||G.gid!==g||G.turn!==t||G.over)return;const c=choose(t);
+    if(c)doPlay(t,c);else if(!G.trick)doPlay(t,[G.h[t][0]]);else doPass(t)},SPEED)}
+
+/* ---------- statistik och profiler ---------- */
+const st=n=>stats[n]||(stats[n]={g:0,w:0,l:0,p:0,ss:0});
+const tier=pt=>{let k=0;TIERS.forEach((t,i)=>{if(pt>=t[0])k=i});return k};
+const saveS=()=>raw.set('ba_stats',JSON.stringify(stats));
+const num=v=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):0;
+const BADGES=[
+  {k:'dit',n:'Satt dit essen',d:'Gå ut före alla med svart ess',i:'♠'},
+  {k:'bomb',n:'Bombare',d:'Lägg en bomb',i:'✸'},
+  {k:'aces',n:'Svarta kortet',d:'Lägg de två svarta essen tillsammans',i:'♣'},
+  {k:'slam',n:'Storslam',d:'Vinn med storslam',i:'★'},
+  {k:'varg',n:'Ensam varg',d:'Vinn ensam med båda svarta essen',i:'◆'},
+  {k:'forst10',n:'Snabbast',d:'Gå ut först 10 gånger',i:'⚡'},
+  {k:'svit7',n:'Veckosvit',d:'Spela 7 dagar i rad',i:'7'},
+  {k:'dagens5',n:'Dagens spelare',d:'Spela dagens giv 5 gånger',i:'☀'},
+  {k:'match',n:'Matchvinnare',d:'Vinn en match',i:'♛'},
+  {k:'giv10',n:'Stammis',d:'Spela 10 givar',i:'10'},
+  {k:'giv100',n:'Veteran',d:'Spela 100 givar',i:'100'}];
+const THEMES=[{id:'petrol',n:'Petrol',t:0,c:['#17505c','#0f3a45','#0a2731']},{id:'skog',n:'Skog',t:1,c:['#22744a','#155236','#0b3322']},
+  {id:'midnatt',n:'Midnatt',t:2,c:['#2b4a86','#1b3163','#0f1c3d']},{id:'vin',n:'Vinröd',t:3,c:['#86303f','#5f1e2c','#3a111b']},
+  {id:'grafit',n:'Grafit',t:4,c:['#474a52','#2d2f35','#18191c']},{id:'guld',n:'Guld',t:5,c:['#9a7630','#6e521d','#46330f']}];
+const dateOk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+const clean=x=>{x=x||{};const o={name:String(x.name||'Spelare').slice(0,14)||'Spelare',g:num(x.g),w:num(x.w),l:num(x.l),p:num(x.p),ss:num(x.ss),f:num(x.f),dg:num(x.dg),mw:num(x.mw)};
+  const b={};if(x.b&&typeof x.b==='object')for(const z of BADGES)if(x.b[z.k])b[z.k]=1;o.b=b;
+  o.sv={n:num(x.sv&&x.sv.n),last:dateOk(x.sv&&x.sv.last)};
+  if(x.d&&dateOk(x.d.date))o.d={date:x.d.date,pts:num(x.d.pts),pl:num(x.d.pl),left:num(x.d.left),done:!!x.d.done};
+  o.th=THEMES.some(z=>z.id===x.th)?x.th:'petrol';return o};
+const newPid=()=>Math.random().toString(36).slice(2,10);
+function cleanDoc(d){if(!d||typeof d!=='object')return null;
+  if(!d.list){const one=clean(d);const id=newPid();return{active:id,list:{[id]:one},t:num(d.t)}}
+  const list={};let n=0;for(const k of Object.keys(d.list)){if(!/^[a-z0-9]{1,12}$/.test(k)||n>=12)continue;list[k]=clean(d.list[k]);n++}
+  const ks=Object.keys(list);if(!ks.length)return null;return{active:list[d.active]?d.active:ks[0],list,t:num(d.t)}}
+let pdoc=null;try{pdoc=cleanDoc(JSON.parse(raw.get('ba_pdoc')||'null'))}catch(e){}
+if(!pdoc){const old=clean(Object.assign({},stats[myName]||{},{name:myName}));delete stats[myName];saveS();const id=newPid();pdoc={active:id,list:{[id]:old},t:0}}
+const prof=()=>pdoc.list[pdoc.active];
+myName=prof().name;localNames[0]=myName;
+let db=null,uid=null,shared=null,wq=Promise.resolve();
+function saveProf(){pdoc.t=Date.now();raw.set('ba_pdoc',JSON.stringify(pdoc));raw.set('ba_name',myName);
+  if(!db||!uid)return;const body=JSON.parse(JSON.stringify(pdoc));wq=wq.then(()=>db.doc('profiles/'+uid).set(body)).catch(()=>{})}
+function countRes(){if(!G||!G.over||counted===G.gid)return;counted=G.gid;
+  const add=(x,i)=>{x.g++;if(G.res.W.includes(i)){x.w++;x.p+=G.res.pts;if(G.res.pts===3)x.ss++}else x.l++;x.p+=(G.res.bonus||[])[i]||0};
+  const mine=mode==='local'?G.seats.findIndex(s=>s.k==='human'&&s.n===myName):mySeat();
+  G.seats.forEach((s,i)=>{if(i===mine)return;const x=st(s.n);if(s.k==='bot')x.bot=true;add(x,i)});saveS();
+  lvUp='';newB=[];svBonus=0;
+  if(mine>=0){const x=prof(),t0=tier(x.p);add(x,mine);
+    const day=today(),B=G.seats.map((s,i)=>i).filter(i=>G.black[i]),pos=i=>G.out[i]?G.order.indexOf(i):99;
+    if(x.sv.last!==day){x.sv.n=x.sv.last===dayBefore(day)?x.sv.n+1:1;x.sv.last=day;if(x.sv.n%7===0){svBonus=3;x.p+=3}}
+    if(G.order[0]===mine)x.f++;
+    if(G.daily){x.dg++;const gain=(G.res.W.includes(mine)?G.res.pts:0)+(G.res.bonus[mine]||0);x.d={date:G.daily,pts:gain,pl:G.out[mine]?pos(mine)+1:0,left:G.h[mine].length,done:true}}
+    if(G.match&&G.match.done&&G.match.win===mine)x.mw++;
+    const earn=k=>{if(!x.b[k]){x.b[k]=1;newB.push(k)}};
+    if(G.ev[mine]&1)earn('bomb');if(G.ev[mine]&2)earn('aces');
+    if(!G.black[mine]&&G.out[mine]&&B.every(j=>pos(j)>pos(mine)))earn('dit');
+    if(G.res.W.includes(mine)&&G.res.pts===3)earn('slam');
+    if(G.black[mine]&&B.length===1&&G.res.win==='B')earn('varg');
+    if(x.f>=10)earn('forst10');if(x.sv.n>=7)earn('svit7');if(x.dg>=5)earn('dagens5');if(x.mw>=1)earn('match');
+    if(x.g>=10)earn('giv10');if(x.g>=100)earn('giv100');
+    const t1=tier(x.p);if(t1>t0)lvUp=TIERS[t1][1];saveProf();applyTheme()}}
+let newB=[],svBonus=0;
+let matchTo=+(raw.get('ba_match')||0);if(![0,10,15,25].includes(matchTo))matchTo=0;
+const newMatch=(to,N)=>to?{to,s:Array(N).fill(0),n:0,done:false,win:-1}:null;
+function applyTheme(){const x=prof(),k=tier(x.p);let th=THEMES.find(z=>z.id===x.th);if(!th||th.t>k)th=THEMES[0];
+  const r=document.documentElement.style;r.setProperty('--felt0',th.c[0]);r.setProperty('--felt',th.c[1]);r.setProperty('--felt2',th.c[2])}
+let lvUp='';
+function refreshOpen(){if(!$('ov').hidden&&$('ovBox').querySelector('.rk'))$('rankB').onclick()}
+(async()=>{try{if(!(window.claude&&typeof window.claude.use==='function'))return;
+  const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!d||!u)return;
+  const id=await u.id();if(!id)return;const snap=await d.doc('profiles/'+id).get();db=d;uid=id;
+  const remote=snap.exists?cleanDoc(snap.data()):null;
+  if(remote&&remote.t>=pdoc.t){pdoc=remote;myName=prof().name;raw.set('ba_pdoc',JSON.stringify(pdoc));raw.set('ba_name',myName)}else saveProf();
+  db.collection('profiles').limit(500).onSnapshot(q=>{const rows=[];
+    for(const x of q.docs){if(!x.exists)continue;const c=cleanDoc(x.data());if(!c)continue;
+      if(x.id===uid&&c.t>pdoc.t){pdoc=c;myName=prof().name;raw.set('ba_pdoc',JSON.stringify(pdoc))}
+      for(const k in c.list)rows.push(Object.assign({me:x.id===uid&&k===pdoc.active,mine:x.id===uid},c.list[k]))}
+    shared=rows;refreshOpen();renderStart()},()=>{});
+  renderStart()}catch(e){}})();
+function rankRows(){let rows;
+  if(shared)rows=shared.slice();
+  else{rows=Object.keys(pdoc.list).map(k=>Object.assign({me:k===pdoc.active,mine:true},pdoc.list[k]));
+    const own=new Set(rows.map(r=>r.name));for(const n in stats)if(!own.has(n))rows.push(Object.assign({name:n,bot:stats[n].bot},stats[n]))}
+  return rows.filter(r=>r.g).sort((a,b)=>b.p-a.p||b.w-a.w)}
+function rankTable(){const rows=rankRows().map((s,i)=>`<tr${s.me?' class="me-row"':''}><td>${i+1}. ${esc(s.name)}<br><small>${TIERS[tier(s.p)][1]}${s.bot?' · dator':''}${s.b&&Object.keys(s.b).length?` · ${Object.keys(s.b).length} märken`:''}${s.sv&&s.sv.n>1&&(s.sv.last===today()||s.sv.last===dayBefore(today()))?` · svit ${s.sv.n}`:''}</small></td><td>${s.w}</td><td>${s.l}</td><td>${s.g?Math.round(100*s.w/s.g):0}%</td><td>${s.ss}</td><td>${s.p}</td></tr>`).join('');
+  return `<table class="pts rk"><tr><th>Spelare</th><th>V</th><th>F</th><th>%</th><th>Slam</th><th>Poäng</th></tr>${rows||'<tr><td colspan="6">Inga spelade givar än</td></tr>'}</table>`}
+function profileHtml(){const s=prof(),k=tier(s.p),nx=TIERS[k+1];
+  const pr=nx?Math.round(100*(s.p-TIERS[k][0])/(nx[0]-TIERS[k][0])):100;
+  const ids=Object.keys(pdoc.list);
+  return `<h2>${esc(s.name)}</h2>
+  <p class="tierb">${TIERS[k][1]}</p><div class="meter"><span style="width:${pr}%"></span></div>
+  <p class="cnt2">${nx?`${nx[0]-s.p} poäng kvar till <b>${nx[1]}</b>`:'Högsta rankningen!'}</p>
+  <div class="stats"><div><b>${s.g}</b>Givar</div><div><b>${s.w}</b>Vinster</div><div><b>${s.l}</b>Förluster</div><div><b>${s.g?Math.round(100*s.w/s.g):0}%</b>Vinst­procent</div><div><b>${s.ss}</b>Storslam</div><div><b>${s.p}</b>Poäng</div></div>
+  <div class="stats"><div><b>${s.sv.n&&(s.sv.last===today()||s.sv.last===dayBefore(today()))?s.sv.n:0}</b>Dagars svit</div><div><b>${s.mw}</b>Matcher vunna</div><div><b>${Object.keys(s.b).length}/${BADGES.length}</b>Märken</div></div>
+  <h3>Märken</h3><div class="badges">${BADGES.map(z=>`<div class="bdg ${s.b[z.k]?'on':''}" title="${esc(z.d)}"><span>${z.i}</span><b>${esc(z.n)}</b><small>${esc(z.d)}</small></div>`).join('')}</div>
+  <h3>Bordets färg</h3><div class="themes">${THEMES.map(z=>{const ok=k>=z.t;return `<button class="thm ${s.th===z.id?'on':''}" data-th="${z.id}" ${ok?'':'disabled'} style="--a:${z.c[0]};--b:${z.c[2]}"><span></span>${esc(z.n)}<small>${ok?(s.th===z.id?'Vald':'Välj'):'Låses upp som '+TIERS[z.t][1]}</small></button>`}).join('')}</div>
+  <h3>Byt namn</h3>
+  <form id="pf"><div class="nrow"><input id="pn" maxlength="14" value="${esc(s.name)}" aria-label="Nytt namn"><button type="submit" style="margin:0">Spara</button></div></form>
+  <p class="cnt2">Poängen och rankingen följer med när du byter namn.</p>
+  ${ids.length>1?`<h3>Dina profiler</h3><ul class="plist">${ids.map(id=>{const x=pdoc.list[id];return `<li><span><b>${esc(x.name)}</b> · ${x.p} p</span>${id===pdoc.active?'<span class="cnt2">Aktiv</span>':`<button data-sw="${id}" style="margin:0;min-height:36px">Byt till</button>`}</li>`}).join('')}</ul>`:''}
+  <h3>Skapa ny profil</h3>
+  <form id="np"><div class="nrow"><input id="npn" maxlength="14" placeholder="Namn på nya profilen" aria-label="Namn på ny profil"><button type="submit" style="margin:0">Skapa</button></div></form>
+  <p class="cnt2">En ny profil börjar på 0 poäng. Dina andra profiler finns kvar i rankingen och du kan byta tillbaka.</p>
+  <h3>Rankningsnivåer</h3><p class="cnt2">${TIERS.map(t=>`${t[1]} (${t[0]}+)`).join(' · ')}</p>
+  <button class="pri" data-close>Stäng</button>`}
+
+/* ---------- vem är jag vid bordet ---------- */
+function mySeat(){if(!G)return -1;if(mode==='bot')return 0;if(mode==='local')return view;return G.seats.findIndex(s=>s.cid===myCid)}
+function canAct(){const m=mySeat();return !!G&&!G.over&&m>=0&&G.turn===m&&G.seats[m].k!=='bot'&&$('cover').hidden}
+function act(a,ids){if(!canAct())return;sel=new Set();
+  if(mode==='client'){nroom&&nroom.emit('move',{a,ids,gid:G.gid}).catch(()=>{});$('msg').textContent='Skickar…';return}
+  if(a==='play')doPlay(G.turn,ids);else doPass(G.turn)}
+
+/* ---------- rendering ---------- */
+function show(s){screen=s;setTimeout(renderChat,0);try{window.scrollTo(0,0)}catch(e){}$('scrStart').hidden=s!=='start';$('scrLobby').hidden=s!=='lobby';$('scrGame').hidden=s!=='game';$('menuB').hidden=s==='start'}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ini=n=>esc((String(n).trim()[0]||'?').toUpperCase());
+let lastPlayKey='',lastTurnKey='',lastDealGid='';
+function seatPos(k,N){const narrow=window.innerWidth<600,a=(90+k*360/N)*Math.PI/180;const rx=narrow?40:45,ry=narrow?41:41;return{a,x:50+rx*Math.cos(a),y:(narrow?49:48)+ry*Math.sin(a)}}
+function render(){if(screen!=='game'||!G)return;
+  if(mode==='local'&&!G.over&&shownGid===G.gid&&$('ov').hidden&&!paused&&$('cover').hidden){const t=G.turn;
+    if(G.seats[t].k==='human'&&t!==view){$('covT').textContent=`${G.seats[t].n}s tur`;$('cover').hidden=false;setTimeout(()=>$('covB').focus(),0)}}
+  const me=mySeat(),base=me>=0?me:0,N=G.N,ar=$('arena'),AW=ar.clientWidth||800,narrow=window.innerWidth<600;
+  ar.querySelectorAll('.seat').forEach(e=>e.remove());
+  const pos={};
+  for(let k=0;k<N;k++){const i=(base+k)%N,s=G.seats[i],p=seatPos(k,N);pos[i]=p;
+    const sw=narrow?86:120,d=document.createElement('div');
+    d.className='seat'+(G.out[i]?' out':'');
+    d.style.left=Math.max(sw/2+2,Math.min(AW-sw/2-2,AW*p.x/100))+'px';d.style.top=p.y+'%';
+    const isMe=k===0&&me>=0,right=Math.cos(p.a)>0.2;
+    const bub=G.out[i]?`<span class="bub out ${right?'l':''}">Ute #${G.order.indexOf(i)+1}</span>`:(G.trick&&G.passed.includes(i)?`<span class="bub ${right?'l':''}">Pass</span>`:'');
+    d.innerHTML=`<div class="av ${G.black[i]?'blk':''} ${!G.over&&G.turn===i?'turn':''}">${ini(s.n)}${isMe?'':`<span class="n">${G.h[i].length}</span>`}${G.black[i]?'<span class="ace">♠</span>':''}</div>${bub}
+      <div class="nm">${isMe&&mode!=='local'?'Du':esc(s.n)}${s.k==='bot'?' <small>· dator</small>':''}</div>`;
+    ar.appendChild(d)}
+  const mt=canAct(),seeHand=me>=0&&G.seats[me].k!=='bot'&&$('cover').hidden;
+  /* hand i solfjäder */
+  const hand=seeHand?G.h[me]:[],n=hand.length,spread=n>1?Math.min(narrow?7:8,(narrow?64:84)/(n-1)):0,deal=lastDealGid!==G.gid&&n>0;
+  if(deal)lastDealGid=G.gid;
+  $('hand').className='hand'+(mt?'':' off');
+  $('hand').innerHTML=hand.map((id,j)=>{const ang=(j-(n-1)/2)*spread,up=sel.has(id)?-24:0;
+    return `<button class="hc ${sel.has(id)?'sel':''} ${deal?'deal':''}" data-id="${id}" aria-pressed="${sel.has(id)}" aria-label="${txt(id)}" style="transform:rotate(${ang}deg) translateY(${up}px);z-index:${j};${deal?`animation-delay:${j*35}ms`:''}">${cardH(id)}</button>`}).join('');
+  /* sticket */
+  const key=G.gid+'|'+G.tc.join(',')+'|'+G.lastP;const fresh=key!==lastPlayKey&&G.tc.length&&!G.old;lastPlayKey=key;
+  const tr=$('trick');tr.className='trick'+(G.old?' old':'');tr.innerHTML=G.tc.map(cardH).join('');
+  {const n=G.tc.length,cw=narrow?46:60,avail=(tr.parentElement.clientWidth||300)*0.6,vis=n>1?(avail-cw)/(n-1):cw;tr.style.setProperty('--m',Math.min(-7,-(cw-vis)/2).toFixed(1)+'px')}
+  if(fresh&&pos[G.lastP]){const p=pos[G.lastP];tr.style.setProperty('--fx',((p.x-50)*AW/100*0.8).toFixed(0)+'px');tr.style.setProperty('--fy',((p.y-50)*ar.clientHeight/100*0.8).toFixed(0)+'px');void tr.offsetWidth;tr.classList.add('fly');
+    if(G.trick&&(G.trick.t==='bomb'||G.trick.t==='aces')){const t=$('tbl'),f=$('flash');t.classList.remove('shake');f.classList.remove('on');void t.offsetWidth;t.classList.add('shake');f.classList.add('on');try{navigator.vibrate&&navigator.vibrate([40,30,60])}catch(e){}}}
+  const lp=G.lastP>=0?G.seats[G.lastP]:null;
+  $('who').innerHTML=G.tc.length&&lp?`<b>${esc(lp.n)}</b> · ${G.old?'tog sticket':esc(desc(classify(G.tc)))}`:'Bordet är tomt';
+  let m;
+  if(G.over)m='Given är slut';
+  else if(mt)m=G.first?'<b>Din tur</b> · du har ♥7 och börjar':G.trick?`<b>Din tur</b> · slå ${esc(desc(G.trick))} eller passa`:'<b>Din tur</b> · spela ut valfritt';
+  else if(me>=0&&G.out[me])m=`Du är ute · ${esc(G.seats[G.turn].n)} spelar`;
+  else m=`${esc(G.seats[G.turn].n)} tänker…`;
+  $('msg').innerHTML=m;
+  const tk=G.gid+'|'+G.turn;if(mt&&tk!==lastTurnKey){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}lastTurnKey=tk;
+  const cs=hand.filter(id=>sel.has(id)),i=classify(cs),ok=mt&&i&&beats(i,G.trick);
+  $('playB').disabled=!ok;$('passB').disabled=!(mt&&G.trick);$('hintB').disabled=!mt;$('clrB').disabled=!sel.size;
+  $('bar').hidden=!seeHand||G.over||(me>=0&&G.out[me]);
+  const si=$('selInfo');si.className='hint';
+  if(!cs.length)si.innerHTML=mt?'Välj kort att spela':`Väntar på ${esc(G.seats[G.turn].n)}…`;
+  else if(!i)si.innerHTML='Ingen giltig kombination';
+  else if(!beats(i,G.trick))si.innerHTML=`<b>${esc(cap(desc(i)))}</b> slår inte bordet`;
+  else{si.innerHTML=`<b>${esc(cap(desc(i)))}</b> ${G.trick&&lp?`slår ${esc(lp.n)}`:'kan spelas'}`;si.className='hint ok'}
+  $('log').innerHTML=G.log.map(s=>`<li>${esc(s)}</li>`).join('');
+  const ms=$('mstrip');if(G.match){const m=G.match;ms.hidden=false;ms.innerHTML=`<span class="mt">Match till ${m.to}</span>`+G.seats.map((s,i)=>({s,i})).sort((a,b)=>m.s[b.i]-m.s[a.i]).map(({s,i})=>`<span${i===me?' class="me"':''}>${esc(i===me&&mode!=='local'?'Du':s.n)} <b>${m.s[i]}</b></span>`).join('')}
+  else if(G.daily){ms.hidden=false;ms.innerHTML='<span class="mt">Dagens giv</span><span>Samma kort för alla idag</span>'}else ms.hidden=true;
+  overlays()}
+function overlays(){
+  if(G.over){countRes();if(shownRes!==G.gid){shownRes=G.gid;shownGid=G.gid;$('cover').hidden=true;resultOv()}return}
+  if(shownGid!==G.gid){shownGid=G.gid;teamOv();return}
+}
+function teamOv(){const idx=G.seats.map((s,i)=>i),B=idx.filter(i=>G.black[i]),R=idx.filter(i=>!G.black[i]),me=mySeat();
+  const nm=a=>a.map(i=>esc(G.seats[i].n)).join(', ');
+  showOv(`<h2>${B.length===1?'Ensam varg!':'Lagen är klara'}</h2><p>De svarta essen är visade för alla.</p>
+    <div class="teams"><div class="b"><b>Svarta laget</b>${nm(B)}${B.length===1?'<br><small>har båda svarta essen</small>':''}</div><div class="r"><b>Röda laget</b>${nm(R)}</div></div>
+    ${me>=0&&mode!=='local'?`<p>Du är med i <b>${G.black[me]?'Svarta':'Röda'} laget</b>.</p>`:''}
+    <p><b>${esc(G.seats[G.turn].n)}</b> har ♥7 och börjar.</p><button class="pri" data-close data-go>Kör!</button>`)}
+function matchTable(){const m=G.match,ord=G.seats.map((s,i)=>i).sort((a,b)=>m.s[b]-m.s[a]);
+  return `<h3>${m.done?`Matchen är slut – ${esc(G.seats[m.win].n)} vann!`:`Match till ${m.to} · giv ${m.n}`}</h3><table class="pts">${ord.map(i=>`<tr${m.done&&i===m.win?' class="me-row"':''}><td>${esc(G.seats[i].n)}</td><td>${m.s[i]} p</td></tr>`).join('')}</table>`}
+function resultOv(){const r=G.res,me=mySeat(),W=r.W.map(i=>esc(G.seats[i].n)).join(', ');
+  const rows=G.seats.map((s,i)=>`<tr><td>${esc(s.n)}${G.black[i]?' ♠':''}${G.out[i]?` – ute som nr ${G.order.indexOf(i)+1}`:` – ${G.h[i].length} kort kvar`}</td><td>+${(r.W.includes(i)?r.pts:0)+((r.bonus||[])[i]||0)} p</td></tr>`).join('');
+  const head=mode==='local'||me<0?`${r.win==='B'?'Svarta':'Röda'} laget vann!`:r.W.includes(me)?'Ni vann!':'Ni förlorade';
+  showOv(`<h2>${head}</h2><p class="big">${r.win==='B'?'Svarta':'Röda'} laget: ${r.lv}</p>${lvUp?`<div class="lvup">Ny rankningsnivå: ${lvUp}! Ett nytt bord är upplåst.</div>`:''}${newB.map(k=>{const z=BADGES.find(q=>q.k===k);return `<div class="lvup">Nytt märke: ${z.i} ${esc(z.n)}</div>`}).join('')}${svBonus?`<div class="lvup">${prof().sv.n} dagars svit! +${svBonus} bonuspoäng</div>`:''}${G.daily?`<div class="lvup">Dagens giv klar – se hur du står dig på startsidan.</div>`:''}<p>${W} får <b>${r.pts} poäng</b> var.</p>${r.bonus.some(b=>b)?`<p><b>Bonus:</b> ${G.seats.map((s,i)=>r.bonus[i]?`${esc(s.n)} +${r.bonus[i]} (${r.why[i].join(', ')})`:'').filter(Boolean).join(' · ')}</p>`:''}
+    <table class="pts">${rows}</table>${G.match?matchTable():''}
+    ${mode==='client'?'<p class="cnt2">Väntar på att värden delar en ny giv…</p><button data-close>Stäng</button>':G.daily?'':G.match&&G.match.done?'<button class="pri" data-close data-deal>Spela igen</button>':G.match?'<button class="pri" data-close data-deal>Nästa giv</button>':'<button class="pri" data-close data-deal>Ny giv</button>'} <button data-rank>Ranking</button> <button data-menu>Meny</button>`)}
+function showOv(html){$('ovBox').innerHTML=html;$('ov').hidden=false;const b=$('ovBox').querySelector('button');if(b)b.focus()}
+function changed(){if(mode==='host')bcast();render();loop()}
+
+/* ---------- startsida ---------- */
+let nPl=+(raw.get('ba_n')||4);if(!(nPl>=3&&nPl<=8))nPl=4;
+$('heroArt').innerHTML=`<div class="card ace c1"><b>E</b><u>♠</u><i>♠</i></div><div class="card ace c2"><b>E</b><u>♣</u><i>♣</i></div>`;
+function dailyRows(){const day=today();let rows=shared?shared.slice():Object.keys(pdoc.list).map(k=>Object.assign({me:k===pdoc.active},pdoc.list[k]));
+  return rows.filter(r=>r.d&&r.d.date===day&&r.d.done).sort((a,b)=>b.d.pts-a.d.pts||(a.d.pl||99)-(b.d.pl||99)||a.d.left-b.d.left)}
+function renderStart(){document.querySelectorAll('.mSeg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.m===matchTo)));
+  {const x=prof(),day=today(),played=x.d&&x.d.date===day,alive=x.sv.n&&(x.sv.last===day||x.sv.last===dayBefore(day));
+   $('dayDate').textContent=new Date(day+'T12:00:00Z').toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+   $('streak').innerHTML=alive?`<b>${x.sv.n}</b> ${x.sv.n===1?'dag':'dagar'} i rad${x.sv.last===day?'':' – spela idag för att hålla sviten!'}`:'Spela en giv idag för att starta en svit';
+   $('goDaily').disabled=!!played;$('goDaily').textContent=played?(x.d.done?`Klar idag · ${x.d.pts} p${x.d.pl?` · ute som nr ${x.d.pl}`:''}`:'Påbörjad idag'):'Spela dagens giv';
+   const dr=dailyRows().slice(0,5);$('dayList').innerHTML=dr.length?dr.map((r,i)=>`<li class="${r.me?'me':''}"><span>${i+1}. ${esc(r.name)} <small>${r.d.pl?`ute som nr ${r.d.pl}`:`${r.d.left} kort kvar`}</small></span><b>${r.d.pts} p</b></li>`).join(''):'<li><span>Ingen har spelat dagens giv än – bli först!</span></li>'}
+$('lvlSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===lvl));
+  $('nSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.n===nPl));
+  localNames[0]=localNames[0]||myName;
+  $('names').innerHTML=localNames.map((n,i)=>`<div class="nrow"><input data-i="${i}" maxlength="14" value="${esc(n)}" aria-label="Spelare ${i+1}">${i>0?`<button data-rm="${i}" aria-label="Ta bort">✕</button>`:''}</div>`).join('')+
+    (localBots?`<div class="nrow"><input disabled value="+ ${localBots} datorspelare" aria-label="Datorspelare"><button data-rmbot aria-label="Ta bort datorspelare">✕</button></div>`:'');
+  const tot=localNames.length+localBots;$('addName').disabled=tot>=8;$('addLBot').disabled=tot>=8;$('goLocal').disabled=tot<3;
+  $('goLocal').textContent=tot<3?'Minst 3 spelare':`Starta med ${tot} spelare`;
+  const s=prof(),k=tier(s.p),nx=TIERS[k+1],pr=nx?Math.round(100*(s.p-TIERS[k][0])/(nx[0]-TIERS[k][0])):100;
+  $('chipAv').textContent=(myName.trim()[0]||'?').toUpperCase();$('chipName').textContent=myName;$('chipTier').textContent=`${TIERS[k][1]} · ${s.p} p`;
+  $('profCard').innerHTML=`<span class="av blk">${ini(myName)}</span><span style="flex:1"><span style="display:block;font-size:22px;font-weight:700">${esc(myName)}</span><span class="tierl">${TIERS[k][1]} · ${s.p} poäng</span><span class="meter"><span style="width:${pr}%"></span></span><span class="note" style="display:block;margin-top:4px">${nx?`${nx[0]-s.p} poäng kvar till ${nx[1]}`:'Högsta rankningen!'} · ${s.w} vinster av ${s.g}</span></span>`;
+  const rows=rankRows().slice(0,5);
+  $('rankPrev').innerHTML=rows.length?rows.map((r,i)=>`<li class="${r.me?'me':''}"><span>${i+1}. ${esc(r.name)} <small>${TIERS[tier(r.p)][1]}${r.bot?' · dator':''}</small></span><b>${r.p} p</b></li>`).join(''):'<li><span>Spela en giv för att komma med</span></li>'}
+function botNames(n,taken){const out=[];for(const b of BOTN){if(out.length>=n)break;if(!taken.includes(b))out.push(b)}return out}
+$('lvlSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;lvl=b.dataset.l;raw.set('ba_lvl',lvl);renderStart()};
+document.querySelectorAll('.mSeg').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;matchTo=+b.dataset.m;raw.set('ba_match',String(matchTo));renderStart()});
+$('nSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;nPl=+b.dataset.n;raw.set('ba_n',String(nPl));renderStart()};
+$('frSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('frSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  $('frLocal').hidden=b.dataset.f!=='local';$('frOnline').hidden=b.dataset.f!=='online'};
+$('names').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined)localNames[+i]=e.target.value.slice(0,14)});
+$('names').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm)localNames.splice(+b.dataset.rm,1);if(b.dataset.rmbot!==undefined)localBots=0;renderStart()});
+$('addName').onclick=()=>{localNames.push('Spelare '+(localNames.length+1));renderStart();const ins=$('names').querySelectorAll('input[data-i]');ins[ins.length-1].select()};
+$('addLBot').onclick=()=>{localBots++;renderStart()};
+$('profCard').onclick=()=>$('profB').onclick();
+$('logoB').onclick=()=>$('menuB').onclick();
+$('goBot').onclick=()=>{const n=nPl;mode='bot';view=0;
+  newSeats([{n:myName,k:'me'}].concat(botNames(n-1,[myName]).map(b=>({n:b,k:'bot'}))),lvl,{match:newMatch(matchTo,n)})};
+$('goDaily').onclick=()=>{const day=today(),x=prof();if(x.d&&x.d.date===day)return;
+  x.d={date:day,pts:0,pl:0,left:13,done:false};saveProf();mode='bot';view=0;
+  newSeats([{n:myName,k:'me'},{n:'Lina',k:'bot'},{n:'Omar',k:'bot'},{n:'Saga',k:'bot'}],'hard',{daily:day})};
+$('goLocal').onclick=()=>{let ns=localNames.map(s=>s.trim()||'Spelare');
+  ns=ns.map((n,i)=>ns.indexOf(n)<i?`${n} ${i+1}`:n);mode='local';view=-1;
+  const seats=ns.map(n=>({n,k:'human'})).concat(botNames(localBots,ns).map(b=>({n:b,k:'bot'})));newSeats(seats,'med',{match:newMatch(matchTo,seats.length)})};
+function newSeats(seats,lv,opt){show('game');newGame(seats,lv,opt)}
+
+/* ---------- online ---------- */
+function emitSafe(t,d){if(nroom)nroom.emit(t,d).catch(()=>{})}
+function bcast(){if(mode!=='host'||!nroom)return;if(G&&screen==='game')emitSafe('state',{G:packG()});else emitSafe('state',{lob:lobby.map(s=>({n:s.n,k:s.k}))})}
+function packG(){const g=Object.assign({},G);g.log=G.log.slice(0,12);return g}
+async function enterRoom(c,host){if(!room)return;code=c;hostPeer=null;
+  try{nroom=await room.join('ba-'+c)}catch(e){$('onNote').textContent='Kunde inte ansluta till spelet. Försök igen.';return}
+  offs.forEach(f=>f());offs=[];
+  offs.push(nroom.onPeers(ch=>peersChanged(ch)));
+  offs.push(nroom.on('state',m=>{if(mode!=='client'||m.isMe)return;if(hostPeer&&m.peer!==hostPeer)return;hostPeer=m.peer;onState(m.data)}));
+  offs.push(nroom.on('chat',m=>{const d=m.data||{};const tx=String(d.t||'').slice(0,200).trim();if(!tx)return;
+    chatMsgs.push({n:String(d.n||'Någon').slice(0,14),t:tx,mine:!!m.sameTab});if(chatMsgs.length>100)chatMsgs.shift();
+    if($('chat').hidden&&!m.sameTab)unread++;renderChat()}));
+  offs.push(nroom.on('move',m=>{if(mode!=='host'||!G||G.over)return;const d=m.data||{};const p=G.seats.findIndex(s=>s.peer===m.peer&&s.k==='net');
+    if(p<0||p!==G.turn||d.gid!==G.gid)return;const ids=Array.isArray(d.ids)?d.ids.filter(x=>Number.isInteger(x)&&x>=0&&x<54):[];
+    if(d.a==='play'){if(!doPlay(p,ids))bcast()}else if(d.a==='pass'){if(!doPass(p))bcast()}}));
+  nroom.presence({cid:myCid,name:myName.slice(0,14),code:c,role:host?'host':'player'}).catch(()=>{});
+  mode=host?'host':'client';
+  if(host){lobby=[{n:myName,k:'net',cid:myCid,peer:null}];clearInterval(hb);hb=setInterval(beat,2000)}
+  show('lobby');renderLobby()}
+function peersChanged(ch){for(const p of ch.peers)if(p.sameTab)myPeer=p.peer;
+  if(mode!=='host')return;
+  const me=lobby.find(s=>s.cid===myCid);if(me)me.peer=myPeer;
+  const live=new Set();
+  for(const p of ch.peers){const pr=p.presence||{};if(p.sameTab||typeof pr.cid!=='string'||pr.code!==code)continue;live.add(pr.cid);
+    const seats=G&&screen==='game'?G.seats:lobby;let s=seats.find(x=>x.cid===pr.cid);
+    if(s){s.peer=p.peer;delete gone[pr.cid]}
+    else if(!(G&&screen==='game')&&lobby.length<8){let n=String(pr.name||'Vän').slice(0,14)||'Vän';while(lobby.some(x=>x.n===n))n+='+';lobby.push({n,k:'net',cid:pr.cid,peer:p.peer})}}
+  if(!(G&&screen==='game'))lobby=lobby.filter(s=>s.k!=='net'||s.cid===myCid||live.has(s.cid));
+  else G.seats.forEach(s=>{if(s.k==='net'&&s.cid!==myCid&&!live.has(s.cid)&&!gone[s.cid])gone[s.cid]=Date.now()});
+  renderLobby();bcast()}
+function beat(){if(mode!=='host')return;
+  if(G&&screen==='game'&&!G.over){let ch=false;G.seats.forEach(s=>{if(s.k==='net'&&gone[s.cid]&&Date.now()-gone[s.cid]>20000){s.k='bot';ch=true;log(`${s.n} tappade anslutningen – datorn tar över`)}});if(ch){changed();return}}
+  bcast()}
+function onState(d){if(!d)return;
+  if(d.lob){lobby=d.lob;if(screen!=='lobby')show('lobby');renderLobby();return}
+  if(d.G&&typeof d.G==='object'&&Array.isArray(d.G.seats)){G=d.G;if(screen!=='game')show('game');render()}}
+function renderLobby(){$('lobCode').textContent=code.toUpperCase();
+  $('lobList').innerHTML=lobby.map(s=>`<li><span>${esc(s.n)}</span><span class="cnt2" style="color:var(--mut)">${s.k==='bot'?'Dator':s.cid===myCid||s.n===myName?'Du':'Vän'}</span></li>`).join('');
+  $('lobHost').hidden=mode!=='host';$('lobBot').disabled=lobby.length>=8;$('lobStart').disabled=lobby.length<3;
+  $('lobNote').textContent=mode==='host'?(lobby.length<3?'Minst 3 spelare behövs – lägg till datorer om ni är färre.':`${lobby.length} spelare – starta när alla är med.${matchTo?` Match till ${matchTo} poäng.`:''}`):'Väntar på att värden startar spelet…'}
+$('createB').onclick=()=>{const c=Math.random().toString(36).slice(2,6).replace(/[0o1l]/g,'x');enterRoom(c,true)};
+$('joinB').onclick=()=>{const c=$('codeIn').value.trim().toLowerCase();if(!/^[a-z0-9]{3,6}$/.test(c)){$('onNote').textContent='Skriv in koden du fått.';return}lobby=[];enterRoom(c,false)};
+$('lobBot').onclick=()=>{if(lobby.length>=8)return;const n=botNames(1,lobby.map(s=>s.n))[0]||'Dator';lobby.push({n,k:'bot'});renderLobby();bcast()};
+$('lobStart').onclick=()=>{if(lobby.length<3)return;gone={};show('game');newGame(lobby.map(s=>Object.assign({},s)),'med',{match:newMatch(matchTo,lobby.length)})};
+function leaveOnline(){chatMsgs=[];unread=0;clearInterval(hb);offs.forEach(f=>f());offs=[];if(nroom)nroom.leave().catch(()=>{});nroom=null;hostPeer=null}
+$('lobLeave').onclick=()=>{leaveOnline();mode='bot';show('start');renderStart()};
+(async()=>{let r=null;try{if(window.claude&&typeof window.claude.use==='function')r=await window.claude.use('room')}catch(e){}
+  room=r;$('createB').disabled=$('joinB').disabled=!room;
+  $('onNote').textContent=room?'Alla behöver vara inloggade på Claude och ha tillgång till spelet.':'Onlinespel fungerar bara när spelet är öppnat i Claude och delat med dina vänner. Spela på samma enhet så länge.'})();
+
+/* ---------- händelser ---------- */
+$('hand').addEventListener('click',e=>{const b=e.target.closest('.hc');if(!b||!canAct())return;const id=+b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);render()});
+$('playB').onclick=()=>{const m=mySeat();act('play',G.h[m].filter(id=>sel.has(id)))};
+$('passB').onclick=()=>act('pass',[]);
+$('hintB').onclick=()=>{if(!canAct())return;const c=choose(G.turn,true);if(c){sel=new Set(c);render()}else $('selInfo').textContent='Inget slår bordet – passa'};
+$('clrB').onclick=()=>{sel=new Set();render()};
+$('covB').onclick=()=>{view=G.turn;sel=new Set();$('cover').hidden=true;render()};
+function toMenu(){clearTimeout(tm);if(mode==='host'||mode==='client')leaveOnline();G=null;mode='bot';$('ov').hidden=true;$('cover').hidden=true;show('start');renderStart()}
+$('menuB').onclick=()=>{if(screen==='game'&&G&&!G.over)showOv(`<h2>Lämna given?</h2><p>Given avbryts och räknas inte.</p><button class="pri" data-menu>Ja, till menyn</button> <button data-close>Fortsätt spela</button>`);else toMenu()};
+$('rankB').onclick=()=>showOv(`<h2>Ranking</h2>${rankTable()}<p class="cnt2">V = vinster, F = förluster, Slam = storslam. ${shared?'Samma ranking för alla spelare – den följer din profil på alla enheter.':'Sparas i den här webbläsaren.'}</p><button class="pri" data-close>Stäng</button>${shared?'':' <button data-reset>Nollställ övriga</button>'}`);
+$('profB').onclick=()=>showOv(profileHtml());
+$('rulesB').onclick=()=>showOv($('rulesT').innerHTML);
+$('ov').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.rank!==undefined){$('rankB').onclick();return}
+  if(d.th){const z=THEMES.find(q=>q.id===d.th);if(z&&tier(prof().p)>=z.t){prof().th=z.id;saveProf();applyTheme();$('ovBox').innerHTML=profileHtml()}return}
+  if(d.sw&&pdoc.list[d.sw]){const old=myName;pdoc.active=d.sw;myName=prof().name;if(localNames[0]===old)localNames[0]=myName;saveProf();$('ovBox').innerHTML=profileHtml();renderStart();return}
+  if(d.reset!==undefined){stats={};saveS();$('rankB').onclick();renderStart();return}
+  if(d.menu!==undefined){toMenu();return}
+  if(d.close===undefined)return;$('ov').hidden=true;
+  if(d.deal!==undefined&&G){const m=G.match;newGame(G.seats.map(s=>Object.assign({},s)),G.lv,{match:m?(m.done?newMatch(m.to,G.N):m):null});return}
+  if(d.go!==undefined){paused=false;render();loop();return}
+  render()});
+$('ov').addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='pf'){const v=$('pn').value.trim().slice(0,14);const old=myName;if(!v||v===old)return;
+    prof().name=v;myName=v;if(localNames[0]===old)localNames[0]=v;if(G&&mode==='bot'&&G.seats[0].n===old)G.seats[0].n=v}
+  else if(e.target.id==='np'){const v=$('npn').value.trim().slice(0,14);if(!v)return;if(Object.keys(pdoc.list).length>=12){$('npn').value='Max 12 profiler';return}
+    const id=newPid();pdoc.list[id]=clean({name:v});pdoc.active=id;if(localNames[0]===myName)localNames[0]=v;myName=v}
+  else return;
+  saveProf();$('ovBox').innerHTML=profileHtml();renderStart();render()});
+function renderChat(){const on=(mode==='host'||mode==='client')&&!!nroom&&(screen==='lobby'||screen==='game');
+  if(!on){$('chatB').hidden=true;$('chat').hidden=true;return}
+  const open=!$('chat').hidden;$('chatB').hidden=false;if(open)unread=0;$('chatN').textContent=unread?String(unread):'';
+  const l=$('chatL');l.innerHTML=chatMsgs.length?chatMsgs.map(m=>`<li class="${m.mine?'mine':''}"><b>${m.mine?'Du':esc(m.n)}</b>${esc(m.t)}</li>`).join(''):'<li class="sys">Inga meddelanden än – säg hej!</li>';
+  l.scrollTop=l.scrollHeight}
+function sendChat(tx){tx=String(tx).trim().slice(0,200);if(!tx||!nroom)return;const now=Date.now();if(now-lastChat<600)return;lastChat=now;
+  nroom.emit('chat',{n:myName.slice(0,14),t:tx}).catch(()=>{chatMsgs.push({n:'',t:'Meddelandet kunde inte skickas',mine:false});renderChat()})}
+$('chatB').onclick=()=>{$('chat').hidden=!$('chat').hidden;renderChat();if(!$('chat').hidden)$('chatIn').focus()};
+$('chatX').onclick=()=>{$('chat').hidden=true;renderChat()};
+$('chatF').addEventListener('submit',e=>{e.preventDefault();sendChat($('chatIn').value);$('chatIn').value=''});
+$('quick').onclick=e=>{const b=e.target.closest('button');if(b)sendChat(b.textContent)};
+window.addEventListener('resize',()=>{if(screen==='game')render()});
+applyTheme();show('start');renderStart();
+window.__ba={get G(){return G},set speed(v){SPEED=v}};
+}
+</script>
+</body>
+</html>
