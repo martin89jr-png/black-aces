@@ -153,7 +153,9 @@ input::placeholder{color:var(--mut)}
 .card.ace{background:linear-gradient(160deg,#26262c,#050506);color:var(--gold);box-shadow:0 0 0 1.5px var(--gold),0 6px 16px #0008}
 .card.ace i{text-shadow:0 0 14px #e8b65a88}
 .card.jk{background:linear-gradient(160deg,#fff,#eee8ff);color:#6b4fd8}
-.card.jk b{font-size:10px;letter-spacing:.12em}
+.card.jk b,.trick .card.jk b{font-size:10px;line-height:.98;letter-spacing:0;text-align:center}
+.hc .card.jk b{font-size:13px}
+.card.jk i{padding-top:0;padding-left:8px}
 .card.jk.r{color:#e0413a;background:linear-gradient(160deg,#fff,#ffeceb)}
 /* hand */
 .handwrap{position:relative;height:150px;margin-top:-34px;z-index:3}
@@ -225,7 +227,7 @@ input::placeholder{color:var(--mut)}
  .arena{height:470px}.table{inset:13% 3% 13%}
  .seat{width:86px}.av{width:50px;height:50px;font-size:17px}.seat .nm{font-size:13px}
  .card{width:46px;height:66px;border-radius:8px}.card b{font-size:15px;top:4px;left:5px}.card u{top:21px;left:5px;font-size:11px}.card i{font-size:24px}
- .card.jk b{font-size:8px}
+ .card.jk b,.trick .card.jk b{font-size:8px}.hc .card.jk b{font-size:11px}
  .handwrap{height:128px;margin-top:-40px}
  .hc,.hc .card{width:60px;height:88px}.hc{left:-30px}.hc .card b{font-size:18px}.hc .card u{top:26px;font-size:13px}.hc .card i{font-size:31px}
  .bar{flex-wrap:wrap;justify-content:center;width:calc(100vw - 20px);bottom:10px}
@@ -395,7 +397,7 @@ const isRed=c=>c.s>=2||(c.s<0&&c.jc===0);
 const txt=id=>{const c=C(id);return c.s<0?'Joker':lblR(c.r)+SU[c.s]};
 const sortIds=a=>a.sort((x,y)=>C(x).v-C(y).v||C(x).s-C(y).s);
 function cardH(id){if(id<0)return '<div class="card bk"></div>';const c=C(id);
-  if(c.s<0)return `<div class="card jk ${isRed(c)?'r':''}"><b>JOKER</b><i>★</i></div>`;
+  if(c.s<0)return `<div class="card jk ${isRed(c)?'r':''}"><b>J<br>O<br>K<br>E<br>R</b><i>★</i></div>`;
   const s=SU[c.s],l=lblR(c.r);return `<div class="card ${isRed(c)?'r':''} ${c.v===17?'ace':''}"><b>${l}</b><u>${s}</u><i>${s}</i></div>`}
 
 /* ---------- regler ---------- */
