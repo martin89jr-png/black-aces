@@ -52,7 +52,7 @@ input::placeholder{color:var(--mut)}
 .av{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:21px;background:linear-gradient(160deg,#21424d,#122a33);border:3px solid var(--coral);position:relative;flex:none;transition:box-shadow .3s,opacity .3s}
 .av.blk{border-color:var(--blk);background:linear-gradient(160deg,#2a2a30,#0d0d10)}
 .av.sm{width:30px;height:30px;font-size:13px;border-width:2px}
-.av.turn{animation:glow 1.6s ease-in-out infinite}
+.av.turn{animation:glow 1.6s ease-in-out infinite;animation-delay:var(--gd,0s)}
 @keyframes glow{0%,100%{box-shadow:0 0 0 4px var(--gold),0 0 18px 2px #e8b65a66}50%{box-shadow:0 0 0 4px var(--gold),0 0 34px 10px #e8b65a99}}
 .av .n{position:absolute;bottom:-6px;right:-9px;background:var(--bg);border:1px solid var(--line);border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;line-height:1.4}
 .av .ace{position:absolute;top:-6px;left:-8px;width:22px;height:22px;border-radius:50%;background:#000;border:1px solid var(--gold);color:var(--gold);font-size:12px;display:grid;place-items:center}
@@ -139,7 +139,8 @@ input::placeholder{color:var(--mut)}
 .seat{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:5px;z-index:2;width:120px;text-align:center}
 .seat .nm{font-weight:600;font-size:15px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat .nm small{color:var(--mut);font-weight:400}
-.bub{position:absolute;top:-12px;left:72%;background:var(--ink);color:#0a1a22;font-size:12px;font-weight:700;padding:2px 10px;border-radius:12px 12px 12px 3px;white-space:nowrap;animation:pop .25s}
+.bub{position:absolute;top:-12px;left:72%;background:var(--ink);color:#0a1a22;font-size:12px;font-weight:700;padding:2px 10px;border-radius:12px 12px 12px 3px;white-space:nowrap}
+.bub.pop{animation:pop .25s}
 .bub.l{left:auto;right:72%;border-radius:12px 12px 3px 12px}
 .bub.out{background:var(--gold);color:#2b1c00}
 @keyframes pop{from{scale:.5;opacity:0}}
@@ -609,23 +610,27 @@ function act(a,ids){if(!canAct())return;sel=new Set();
 function show(s){screen=s;setTimeout(renderChat,0);try{window.scrollTo(0,0)}catch(e){}$('scrStart').hidden=s!=='start';$('scrLobby').hidden=s!=='lobby';$('scrGame').hidden=s!=='game';$('menuB').hidden=s==='start'}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const ini=n=>esc((String(n).trim()[0]||'?').toUpperCase());
-let lastPlayKey='',lastTurnKey='',lastDealGid='';
+let lastPlayKey='',lastTurnKey='',lastDealGid='',bubPrev={};
 function seatPos(k,N){const narrow=window.innerWidth<600,a=(90+k*360/N)*Math.PI/180;const rx=narrow?40:45,ry=narrow?41:41;return{a,x:50+rx*Math.cos(a),y:(narrow?49:48)+ry*Math.sin(a)}}
 function render(){if(screen!=='game'||!G)return;
   if(mode==='local'&&!G.over&&shownGid===G.gid&&$('ov').hidden&&!paused&&$('cover').hidden){const t=G.turn;
     if(G.seats[t].k==='human'&&t!==view){$('covT').textContent=`${G.seats[t].n}s tur`;$('cover').hidden=false;setTimeout(()=>$('covB').focus(),0)}}
   const me=mySeat(),base=me>=0?me:0,N=G.N,ar=$('arena'),AW=ar.clientWidth||800,narrow=window.innerWidth<600;
   ar.querySelectorAll('.seat').forEach(e=>e.remove());
-  const pos={};
+  const pos={},bubNow={};
   for(let k=0;k<N;k++){const i=(base+k)%N,s=G.seats[i],p=seatPos(k,N);pos[i]=p;
     const sw=narrow?86:120,d=document.createElement('div');
     d.className='seat'+(G.out[i]?' out':'');
     d.style.left=Math.max(sw/2+2,Math.min(AW-sw/2-2,AW*p.x/100))+'px';d.style.top=p.y+'%';
     const isMe=k===0&&me>=0,right=Math.cos(p.a)>0.2;
-    const bub=G.out[i]?`<span class="bub out ${right?'l':''}">Ute #${G.order.indexOf(i)+1}</span>`:(G.trick&&G.passed.includes(i)?`<span class="bub ${right?'l':''}">Pass</span>`:'');
+    const bk=G.out[i]?'out':(G.trick&&G.passed.includes(i)?'pass':'');let bub='';
+    if(bk){const key=G.gid+'|'+bk+'|'+(bk==='pass'?G.lastP+':'+G.tc.join(','):'');bubNow[i]=key;const pop=bubPrev[i]!==key?' pop':'';
+      bub=bk==='out'?`<span class="bub out ${right?'l':''}${pop}">Ute #${G.order.indexOf(i)+1}</span>`:`<span class="bub ${right?'l':''}${pop}">Pass</span>`}
     d.innerHTML=`<div class="av ${G.black[i]?'blk':''} ${!G.over&&G.turn===i?'turn':''}">${ini(s.n)}${isMe?'':`<span class="n">${G.h[i].length}</span>`}${G.black[i]?'<span class="ace">♠</span>':''}</div>${bub}
       <div class="nm">${isMe&&mode!=='local'?'Du':esc(s.n)}${s.k==='bot'?' <small>· dator</small>':''}</div>`;
     ar.appendChild(d)}
+  bubPrev=bubNow;
+  document.documentElement.style.setProperty('--gd',-(Date.now()%1600)+'ms');
   const mt=canAct(),seeHand=me>=0&&G.seats[me].k!=='bot'&&$('cover').hidden;
   /* hand i solfjäder */
   const hand=seeHand?G.h[me]:[],n=hand.length,spread=n>1?Math.min(narrow?7:8,(narrow?64:84)/(n-1)):0,deal=lastDealGid!==G.gid&&n>0;
